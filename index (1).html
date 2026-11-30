@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Наш семейный бюджет</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #8b5cf6;
+      --pink: #ec4899;
+      --teal: #14b8a6;
+    }
+
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .title-group h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .title-group p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+    .dot.online { background: var(--green); }
+    .dot.error { background: var(--red); }
+
+    button, select, input {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+
+    button:hover { opacity: 0.9; }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    h2 {
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .budget-row {
+      margin-bottom: 14px;
+    }
+
+    .budget-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+
+    .limit-input {
+      width: 96px;
+      padding: 4px 8px;
+      font-size: 0.85rem;
+      text-align: right;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 240px;
+      margin-bottom: 16px;
+    }
+
+    .partner-split {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .partner-box {
+      background: var(--surface-2);
+      padding: 10px;
+      border-radius: 12px;
+    }
+
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-radius: 12px;
+    }
+
+    .tx-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      margin-right: 4px;
+    }
+
+    .badge.wife { background: rgba(236, 72, 153, 0.2); color: #f472b6; }
+    .badge.shared { background: rgba(20, 184, 166, 0.2); color: #2dd4bf; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 460px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>Наш семейный бюджет</h1>
+        <p>Учёт доходов, расходов и накоплений на двоих</p>
+      </div>
+      <div class="header-actions">
+        <button class="sync-badge" id="syncBadge" onclick="openCloudModal()">
+          <span class="dot" id="syncDot"></span>
+          <span id="syncText">Подключение...</span>
+        </button>
+        <input type="month" id="monthPicker" />
+        <button onclick="toggleTheme()">Тема</button>
+        <button onclick="exportCSV()">Excel (CSV)</button>
+        <button onclick="exportJSON()">Бэкап</button>
+        <label style="cursor:pointer; display:inline-flex; align-items:center; padding:8px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); font-size:0.9rem; font-weight:600; color:var(--text);">
+          Импорт
+          <input type="file" accept=".json" style="display:none" onchange="importJSON(event)" />
+        </label>
+      </div>
+    </header>
+
+    <div class="summary-grid">
+      <div class="card">
+        <div class="stat-label">Доход за месяц (план / факт)</div>
+        <div class="stat-value" id="incomeStat">160 000 ₽</div>
+        <div class="stat-sub">Базовый ориентир: <input type="number" id="plannedIncomeInput" value="160000" step="1000" style="width:95px; padding:2px 6px; font-size:0.8rem;" onchange="updatePlannedIncome(this.value)" /> ₽</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Фактические расходы</div>
+        <div class="stat-value" style="color: var(--red);" id="expenseStat">0 ₽</div>
+        <div class="stat-sub" id="expensePlanSub">План по статьям: 121 000 ₽</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Остаток на накопления и цели</div>
+        <div class="stat-value" style="color: var(--green);" id="balanceStat">160 000 ₽</div>
+        <div class="stat-sub" id="savingsRateSub">Норма сбережений: 100%</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Обязательная база (жильё, парковка, кредиты)</div>
+        <div class="stat-value" id="fixedStat">34 000 ₽ / мес</div>
+        <div class="stat-sub" id="fixedSub">Жильё и парковка 16 000 ₽ + Кредиты 18 000 ₽</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card">
+        <h2>
+          <span>Лимиты и план по категориям</span>
+          <button id="addFixedBtn" onclick="addFixedMonthlyExpenses()" style="font-size:0.78rem; padding:6px 10px;">+ Внести базу месяца (34 000 ₽)</button>
+        </h2>
+        <div id="categoriesList"></div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="card">
+          <h2>Добавить операцию</h2>
+          <form onsubmit="addTransaction(event)" class="form-grid">
+            <div class="form-group">
+              <label>Тип</label>
+              <select id="txType" onchange="updateCategorySelect()">
+                <option value="expense">Расход</option>
+                <option value="income">Доход</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Кто</label>
+              <select id="txWho">
+                <option value="husband">Муж</option>
+                <option value="wife">Жена</option>
+                <option value="shared">Общее</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Сумма (₽)</label>
+              <input type="number" id="txAmount" required min="1" step="1" placeholder="1500" />
+            </div>
+            <div class="form-group">
+              <label>Категория</label>
+              <select id="txCategory"></select>
+            </div>
+            <div class="form-group full">
+              <label>Комментарий</label>
+              <input type="text" id="txNote" placeholder="Например: Продукты ВкусВилл, заправка, зарплата..." />
+            </div>
+            <div class="form-group full">
+              <button type="submit" class="primary">Сохранить запись</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Аналитика и доля трат</h2>
+          <div class="chart-box">
+            <canvas id="expenseChart"></canvas>
+          </div>
+          <div class="partner-split" id="partnerSplit"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>История операций за месяц</span>
+        <span style="font-size:0.82rem; color:var(--text-muted);" id="txCount">0 записей</span>
+      </h2>
+      <div class="tx-list" id="txList"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно настроек облака -->
+  <div class="modal-backdrop" id="cloudModal">
+    <div class="modal">
+      <h2 style="margin-bottom:10px;">Настройки облака Firebase</h2>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">
+        Ваша база уже подключена автоматически. Чтобы вы с женой видели одни и те же данные, код комнаты должен совпадать на обоих телефонах.
+      </p>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Firebase Realtime Database URL</label>
+        <input type="text" id="cloudUrlInput" />
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Секретный код семьи (комната)</label>
+        <input type="text" id="cloudRoomInput" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button onclick="closeCloudModal()">Закрыть</button>
+        <button class="primary" onclick="saveCloudSettings()">Сохранить и обновить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    const DEFAULT_FIREBASE_CONFIG = {
+      databaseURL: "https://nash-budget-13c7b-default-rtdb.europe-west1.firebasedatabase.app",
+      secretRoom: "nash_budget_family_7749"
+    };
+
+    const CATEGORIES = [
+      { id: "housing", name: "Жильё и парковка (ЖКУ + паркинг)", defaultLimit: 16000, color: "#3b82f6" },
+      { id: "credits", name: "Кредиты и рассрочки", defaultLimit: 18000, color: "#ef4444" },
+      { id: "food", name: "Еда и быт (на двоих)", defaultLimit: 26000, color: "#14b8a6" },
+      { id: "car", name: "Автомобиль и транспорт", defaultLimit: 10000, color: "#f59e0b" },
+      { id: "subs", name: "Связь, интернет и подписки", defaultLimit: 3000, color: "#8b5cf6" },
+      { id: "lifestyle", name: "Отдых, кафе и личные покупки", defaultLimit: 48000, color: "#ec4899" }
+    ];
+
+    const INCOME_CATEGORIES = [
+      { id: "salary", name: "Зарплата / основной доход" },
+      { id: "bonus", name: "Премия / подработка" },
+      { id: "other_inc", name: "Прочие поступления" }
+    ];
+
+    const STORAGE_KEY = "nash_family_budget_v2";
+    const CLOUD_SETTINGS_KEY = "nash_family_cloud_cfg";
+
+    let state = loadLocalState();
+    let dbRef = null;
+    let chartInstance = null;
+    let isRemoteUpdate = false;
+
+    function getCurrentMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function getDefaultState() {
+      const limits = {};
+      CATEGORIES.forEach(c => limits[c.id] = c.defaultLimit);
+      return {
+        plannedIncome: 160000,
+        limits,
+        transactions: [],
+        updatedAt: Date.now()
+      };
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...getDefaultState(), ...parsed };
+        }
+      } catch (e) {}
+      return getDefaultState();
+    }
+
+    function saveState() {
+      state.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (dbRef && !isRemoteUpdate) {
+        setSyncStatus("syncing", "Сохранение...");
+        dbRef.set(state)
+          .then(() => setSyncStatus("online", "Синхронизировано"))
+          .catch(() => setSyncStatus("error", "Ошибка сети"));
+      }
+      render();
+    }
+
+    function getCloudConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CLOUD_SETTINGS_KEY));
+        if (saved && saved.databaseURL) return saved;
+      } catch (e) {}
+      return DEFAULT_FIREBASE_CONFIG;
+    }
+
+    function setSyncStatus(type, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncText");
+      dot.className = "dot " + (type === "online" ? "online" : type === "error" ? "error" : "");
+      label.textContent = text;
+    }
+
+    function initFirebase() {
+      const cfg = getCloudConfig();
+      if (!cfg.databaseURL) {
+        setSyncStatus("local", "Локальный режим");
+        return;
+      }
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp({ databaseURL: cfg.databaseURL });
+        }
+        const room = (cfg.secretRoom || "nash_budget_family_7749").replace(/[^a-zA-Z0-9_-]/g, "_");
+        dbRef = firebase.database().ref("budgets/" + room);
+
+        dbRef.on("value", (snapshot) => {
+          const remote = snapshot.val();
+          if (remote) {
+            isRemoteUpdate = true;
+            state = {
+              ...getDefaultState(),
+              ...remote,
+              limits: { ...getDefaultState().limits, ...(remote.limits || {}) },
+              transactions: Array.isArray(remote.transactions) ? remote.transactions : []
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            render();
+            isRemoteUpdate = false;
+          } else {
+            dbRef.set(state);
+          }
+          setSyncStatus("online", "Синхронизировано");
+        }, (err) => {
+          console.error(err);
+          setSyncStatus("error", "Нет доступа к базе");
+        });
+      } catch (e) {
+        console.error(err);
+        setSyncStatus("error", "Ошибка Firebase");
+      }
+    }
+
+    function formatMoney(num) {
+      return Math.round(num).toLocaleString("ru-RU") + " ₽";
+    }
+
+    function getFixedLimits() {
+      const housing = Number(state.limits.housing ?? 16000);
+      const credits = Number(state.limits.credits ?? 18000);
+      return {
+        housing,
+        credits,
+        total: housing + credits
+      };
+    }
+
+    function updatePlannedIncome(val) {
+      state.plannedIncome = Math.max(0, Number(val) || 0);
+      saveState();
+    }
+
+    function updateLimit(catId, val) {
+      state.limits[catId] = Math.max(0, Number(val) || 0);
+      saveState();
+    }
+
+    function updateCategorySelect() {
+      const type = document.getElementById("txType").value;
+      const select = document.getElementById("txCategory");
+      const list = type === "expense" ? CATEGORIES : INCOME_CATEGORIES;
+      select.innerHTML = list.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    }
+
+    function addTransaction(e) {
+      e.preventDefault();
+      const month = document.getElementById("monthPicker").value;
+      const type = document.getElementById("txType").value;
+      const who = document.getElementById("txWho").value;
+      const amount = Number(document.getElementById("txAmount").value);
+      const category = document.getElementById("txCategory").value;
+      const note = document.getElementById("txNote").value.trim();
+
+      if (!amount || amount <= 0) return;
+
+      const today = new Date();
+      const dateStr = month === getCurrentMonth()
+        ? today.toISOString().slice(0, 10)
+        : `${month}-01`;
+
+      state.transactions.unshift({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        month,
+        date: dateStr,
+        type,
+        who,
+        amount,
+        category,
+        note
+      });
+
+      document.getElementById("txAmount").value = "";
+      document.getElementById("txNote").value = "";
+      saveState();
+    }
+
+    function addFixedMonthlyExpenses() {
+      const month = document.getElementById("monthPicker").value;
+      const dateStr = `${month}-01`;
+      const fixed = getFixedLimits();
+      const baseItems = [];
+
+      if (fixed.housing > 0) {
+        baseItems.push({ category: "housing", amount: fixed.housing, note: "Обязательная база: жильё и парковка" });
+      }
+      if (fixed.credits > 0) {
+        baseItems.push({ category: "credits", amount: fixed.credits, note: "Обязательные платежи по кредитам" });
+      }
+
+      baseItems.forEach((item, idx) => {
+        state.transactions.unshift({
+          id: (Date.now() + idx).toString(36),
+          month,
+          date: dateStr,
+          type: "expense",
+          who: "shared",
+          amount: item.amount,
+          category: item.category,
+          note: item.note
+        });
+      });
+      saveState();
+    }
+
+    function deleteTransaction(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState();
+    }
+
+    function render() {
+      const month = document.getElementById("monthPicker").value;
+      document.getElementById("plannedIncomeInput").value = state.plannedIncome;
+
+      const monthTxs = state.transactions.filter(t => (t.month || (t.date || "").slice(0, 7)) === month);
+
+      const factIncome = monthTxs.filter(t => t.type === "income").reduce((s, t) => s + t.amount, 0);
+      const effectiveIncome = factIncome > 0 ? factIncome : state.plannedIncome;
+      const totalExpense = monthTxs.filter(t => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+      const balance = effectiveIncome - totalExpense;
+      const savingsRate = effectiveIncome > 0 ? Math.round((balance / effectiveIncome) * 100) : 0;
+
+      const totalPlannedExpense = CATEGORIES.reduce((s, c) => s + Number(state.limits[c.id] ?? c.defaultLimit), 0);
+      const fixed = getFixedLimits();
+
+      document.getElementById("incomeStat").textContent = factIncome > 0
+        ? `${formatMoney(factIncome)} (факт)`
+        : `${formatMoney(state.plannedIncome)} (план)`;
+      document.getElementById("expenseStat").textContent = formatMoney(totalExpense);
+      document.getElementById("expensePlanSub").textContent = `План расходов по категориям: ${formatMoney(totalPlannedExpense)}`;
+      document.getElementById("balanceStat").textContent = formatMoney(balance);
+      document.getElementById("balanceStat").style.color = balance >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("savingsRateSub").textContent = `Норма сбережений: ${savingsRate}%`;
+
+      document.getElementById("fixedStat").textContent = `${formatMoney(fixed.total)} / мес`;
+      document.getElementById("fixedSub").textContent = `Жильё и парковка ${formatMoney(fixed.housing)} + Кредиты ${formatMoney(fixed.credits)}`;
+      document.getElementById("addFixedBtn").textContent = `+ Внести базу месяца (${formatMoney(fixed.total)})`;
+
+      const catSpent = {};
+      CATEGORIES.forEach(c => catSpent[c.id] = 0);
+      monthTxs.filter(t => t.type === "expense").forEach(t => {
+        catSpent[t.category] = (catSpent[t.category] || 0) + t.amount;
+      });
+
+      const catContainer = document.getElementById("categoriesList");
+      catContainer.innerHTML = CATEGORIES.map(c => {
+        const limit = Number(state.limits[c.id] ?? c.defaultLimit);
+        const spent = catSpent[c.id] || 0;
+        const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : (spent > 0 ? 100 : 0);
+        const over = spent > limit;
+        return `
+          <div class="budget-row">
+            <div class="budget-row-head">
+              <span><strong>${c.name}</strong></span>
+              <span style="display:flex; align-items:center; gap:6px; white-space:nowrap;">
+                <span style="color:${over ? 'var(--red)' : 'var(--text-muted)'}">${formatMoney(spent)}</span> /
+                <input type="number" class="limit-input" value="${limit}" step="500" onchange="updateLimit('${c.id}', this.value)" /> ₽
+              </span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:${pct}%; background:${over ? 'var(--red)' : c.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const whoTotals = { husband: 0, wife: 0, shared: 0 };
+      monthTxs.filter(t => t.type === "expense").forEach(t => {
+        whoTotals[t.who] = (whoTotals[t.who] || 0) + t.amount;
+      });
+
+      document.getElementById("partnerSplit").innerHTML = `
+        <div class="partner-box">
+          <div class="stat-label">Муж</div>
+          <strong>${formatMoney(whoTotals.husband)}</strong>
+        </div>
+        <div class="partner-box">
+          <div class="stat-label">Жена</div>
+          <strong>${formatMoney(whoTotals.wife)}</strong>
+        </div>
+        <div class="partner-box">
+          <div class="stat-label">Общее</div>
+          <strong>${formatMoney(whoTotals.shared)}</strong>
+        </div>
+      `;
+
+      document.getElementById("txCount").textContent = `${monthTxs.length} записей`;
+      const txContainer = document.getElementById("txList");
+      if (!monthTxs.length) {
+        txContainer.innerHTML = `<div style="color:var(--text-muted); font-size:0.9rem; padding:12px 0;">За выбранный месяц пока нет записей. Добавьте первую операцию выше или нажмите «+ Внести базу месяца».</div>`;
+      } else {
+        txContainer.innerHTML = monthTxs.map(t => {
+          const allCats = [...CATEGORIES, ...INCOME_CATEGORIES];
+          const catObj = allCats.find(c => c.id === t.category);
+          const whoLabel = t.who === "husband" ? "Муж" : t.who === "wife" ? "Жена" : "Общее";
+          const whoClass = t.who === "wife" ? "wife" : t.who === "shared" ? "shared" : "";
+          return `
+            <div class="tx-item">
+              <div>
+                <div>
+                  <span class="badge ${whoClass}">${whoLabel}</span>
+                  <strong>${catObj ? catObj.name : t.category}</strong>
+                  ${t.note ? `<span style="color:var(--text-muted);">— ${t.note}</span>` : ""}
+                </div>
+                <div class="tx-meta">${t.date}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <strong style="color:${t.type === 'income' ? 'var(--green)' : 'var(--text)'}">
+                  ${t.type === "income" ? "+" : "-"}${formatMoney(t.amount)}
+                </strong>
+                <button class="danger" style="padding:4px 8px; font-size:0.78rem;" onclick="deleteTransaction('${t.id}')">✕</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderChart(catSpent);
+    }
+
+    function renderChart(catSpent) {
+      const ctx = document.getElementById("expenseChart").getContext("2d");
+      const labels = CATEGORIES.map(c => c.name.split(" (")[0]);
+      const data = CATEGORIES.map(c => catSpent[c.id] || 0);
+      const colors = CATEGORIES.map(c => c.color);
+      const hasData = data.some(v => v > 0);
+
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: hasData ? labels : ["Пока нет расходов"],
+          datasets: [{
+            data: hasData ? data : [1],
+            backgroundColor: hasData ? colors : ["#334155"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { color: getComputedStyle(document.body).getPropertyValue("--text").trim(), boxWidth: 12, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("light");
+      render();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `nash-budget-${getCurrentMonth()}.json`;
+      a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          state = { ...getDefaultState(), ...imported };
+          saveState();
+          alert("Бэкап успешно загружен!");
+        } catch (err) {
+          alert("Не удалось прочитать файл JSON.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCSV() {
+      const rows = [["Дата", "Месяц", "Тип", "Кто", "Категория", "Сумма", "Комментарий"]];
+      const allCats = [...CATEGORIES, ...INCOME_CATEGORIES];
+      state.transactions.forEach(t => {
+        const catName = (allCats.find(c => c.id === t.category) || { name: t.category }).name;
+        const whoLabel = t.who === "husband" ? "Муж" : t.who === "wife" ? "Жена" : "Общее";
+        rows.push([
+          t.date,
+          t.month,
+          t.type === "income" ? "Доход" : "Расход",
+          whoLabel,
+          `"${catName}"`,
+          t.amount,
+          `"${(t.note || "").replace(/"/g, '""')}"`
+        ]);
+      });
+      const csv = "﻿" + rows.map(r => r.join(";")).join("
+");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `nash-budget-${getCurrentMonth()}.csv`;
+      a.click();
+    }
+
+    function openCloudModal() {
+      const cfg = getCloudConfig();
+      document.getElementById("cloudUrlInput").value = cfg.databaseURL || "";
+      document.getElementById("cloudRoomInput").value = cfg.secretRoom || "";
+      document.getElementById("cloudModal").classList.add("open");
+    }
+
+    function closeCloudModal() {
+      document.getElementById("cloudModal").classList.remove("open");
+    }
+
+    function saveCloudSettings() {
+      const databaseURL = document.getElementById("cloudUrlInput").value.trim().replace(/\/$/, "");
+      const secretRoom = document.getElementById("cloudRoomInput").value.trim() || "nash_budget_family_7749";
+      localStorage.setItem(CLOUD_SETTINGS_KEY, JSON.stringify({ databaseURL, secretRoom }));
+      location.reload();
+    }
+
+    document.getElementById("monthPicker").value = getCurrentMonth();
+    document.getElementById("monthPicker").addEventListener("change", render);
+    updateCategorySelect();
+    render();
+    initFirebase();
+  </script>
+</body>
+</html>
